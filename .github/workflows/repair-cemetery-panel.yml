@@ -1,0 +1,71 @@
+name: Repair selected cemetery panel
+on:
+  push:
+    paths:
+      - '.github/workflows/repair-cemetery-panel.yml'
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Update existing index.html
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("index.html")
+          s=p.read_text(encoding="utf-8")
+          before='''          <div id="suo-data-version" style="position:absolute;z-index:900;right:12px;bottom:12px;max-width:265px;pointer-events:auto;background:rgba(255,255,255,.96);border:1px solid #e0d4cb;border-radius:8px;box-shadow:0 2px 9px #0002;padding:8px 10px;font:11px Arial,sans-serif;color:#24262d">
+           <div style="font-weight:700;color:#a72238">DATA N(4) • DISEMAK 10 DIS 2026</div>
+           <div style="margin:4px 0">Taman Medan PJS4: <strong>3.072785, 101.626981</strong></div>
+           <button id="check-pjs4" type="button" style="padding:6px 8px;background:#b72239;color:white;border:0;border-radius:5px;cursor:pointer;font:600 11px Arial">Zoom lokasi PJS4 yang betul</button>
+          </div>'''
+          after='''          <div id="suo-data-version" role="status" aria-live="polite" style="position:absolute;z-index:900;right:12px;bottom:12px;max-width:min(290px,calc(100% - 24px));max-height:40%;overflow-y:auto;pointer-events:auto;background:rgba(255,255,255,.96);border:1px solid #e0d4cb;border-radius:8px;box-shadow:0 2px 9px #0002;padding:10px 12px;font:11px Arial,sans-serif;color:#24262d">
+           <div style="font-weight:700;color:#a72238;margin-bottom:5px">MAKLUMAT TAPAK PERKUBURAN</div>
+           <div id="selected-cemetery-info" style="line-height:1.5;color:#475467">Klik mana-mana penanda atau kawasan tapak pada peta untuk melihat maklumat lokasi.</div>
+          </div>'''
+          assert s.count(before)==1, "Original panel not found"
+          s=s.replace(before,after)
+          target="function markerColor(r){return (r.Agama||'').toLowerCase()==='islam'?'#D83A43':'#E9A23A'}"
+          inject="""function updateSelectedCemeteryInfo(r){
+           const el=document.getElementById('selected-cemetery-info');
+           if(!el)return;
+           if(!r){el.textContent='Klik mana-mana penanda atau kawasan tapak pada peta untuk melihat maklumat lokasi.';return;}
+           const lat=Number(r.Latitude),lng=Number(r.Longitude);
+           const coord=Number.isFinite(lat)&&Number.isFinite(lng)?lat.toFixed(6)+', '+lng.toFixed(6):'-';
+           el.innerHTML='<strong style="display:block;color:#25324b;font-size:12px;margin-bottom:5px">'+esc(r.Nama||'-')+'</strong>'
+            +'<div><b>Daerah:</b> '+esc(r.Daerah||'-')+'</div>'
+            +'<div><b>PBT:</b> '+esc(r.PBT||'-')+'</div>'
+            +'<div><b>Agama:</b> '+esc(r.Agama||'-')+'</div>'
+            +'<div><b>Kategori:</b> '+esc(r.Kategori||'-')+'</div>'
+            +'<div><b>Lokasi:</b> '+esc(r.Lokasi||'-')+'</div>'
+            +'<div><b>Keluasan:</b> '+fmt(r.Luas_Hek)+' ha</div>'
+            +'<div><b>Koordinat:</b> '+coord+'</div>';
+          }
+          """
+          assert s.count(target)==1
+          s=s.replace(target,target+'\n'+inject)
+          t="function focusCemeteryPolygon(record){\n const polygon=cemeteryPolygonByName.get(cemeteryRecordKey(record));"
+          assert s.count(t)==1
+          s=s.replace(t,"function focusCemeteryPolygon(record){\n updateSelectedCemeteryInfo(record);\n const polygon=cemeteryPolygonByName.get(cemeteryRecordKey(record));")
+          t="function renderMap(data){\n if(markerLayer)map.removeLayer(markerLayer);"
+          assert s.count(t)==1
+          s=s.replace(t,"function renderMap(data){\n updateSelectedCemeteryInfo(null);\n if(markerLayer)map.removeLayer(markerLayer);")
+          start=s.index("// Semakan langsung: nilai medan titik mesti sama dengan rekod poligon yang dipilih.")
+          end=s.index("setTimeout(()=>map.invalidateSize(),250);",start)
+          assert end-start<2500
+          s=s[:start]+s[end:]
+          p.write_text(s,encoding='utf-8')
+          print("Updated dynamic cemetery panel")
+          PY
+      - name: Commit repair and remove temporary workflow
+        run: |
+          git config user.name "SUO Dashboard Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/repair-cemetery-panel.yml
+          git add index.html
+          git commit -m "Fix selected cemetery details panel"
+          git push
