@@ -1,0 +1,14 @@
+PEMBETULAN KOORDINAT BERDASARKAN ARAHAN PENGGUNA
+
+Chinese Cemetery Serdang:
+  Latitude  lama: 2.999261
+  Longitude lama: 101.717330
+  Latitude  baru: 2.999532
+  Longitude baru: 101.719320
+
+Tanah Perkuburan Islam Universiti Putra Malaysia: KEKAL 2.999261, 101.717330.
+
+Kesemua 214 geometri poligon, nama dan keluasan tidak diubah.
+Koordinat tapak lain dikekalkan termasuk yang berada di luar poligon.
+Lapisan titik dibina semula daripada Latitude/Longitude terkini.
+CRS poligon dan titik dalam shapefile: EPSG:3380; nilai medan Latitude/Longitude dalam darjah WGS84.
