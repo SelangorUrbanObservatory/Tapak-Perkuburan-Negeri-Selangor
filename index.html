@@ -382,11 +382,10 @@ body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);c
         <div class="panel-title map-title"><i class="fa-solid fa-map-location-dot"></i>Taburan Tapak Perkuburan Negeri Selangor</div>
         <div class="map-holder">
           <div id="map"></div>
-          <div id="suo-data-version" style="position:absolute;z-index:900;right:12px;bottom:12px;max-width:265px;pointer-events:auto;background:rgba(255,255,255,.96);border:1px solid #e0d4cb;border-radius:8px;box-shadow:0 2px 9px #0002;padding:8px 10px;font:11px Arial,sans-serif;color:#24262d">
-           <div style="font-weight:700;color:#a72238">DATA N(4) • DISEMAK 10 DIS 2026</div>
-           <div style="margin:4px 0">Taman Medan PJS4: <strong>3.072785, 101.626981</strong></div>
-           <button id="check-pjs4" type="button" style="padding:6px 8px;background:#b72239;color:white;border:0;border-radius:5px;cursor:pointer;font:600 11px Arial">Zoom lokasi PJS4 yang betul</button>
-          </div>
+          <div id="suo-data-version" role="status" aria-live="polite" style="position:absolute;z-index:900;right:12px;bottom:12px;max-width:min(290px,calc(100% - 24px));max-height:40%;overflow-y:auto;pointer-events:auto;background:rgba(255,255,255,.96);border:1px solid #e0d4cb;border-radius:8px;box-shadow:0 2px 9px #0002;padding:10px 12px;font:11px Arial,sans-serif;color:#24262d">
+ <div style="font-weight:700;color:#a72238;margin-bottom:5px">MAKLUMAT TAPAK PERKUBURAN</div>
+ <div id="selected-cemetery-info" style="line-height:1.5;color:#475467">Klik mana-mana penanda atau kawasan tapak pada peta untuk melihat maklumat lokasi.</div>
+</div>
           <div class="map-search"><input id="mapSearch" placeholder="Cari nama tapak, lokasi atau daerah..."><i class="fa-solid fa-magnifying-glass"></i></div>
           <div class="legend"><b>Petunjuk</b><div class="legend-row"><span class="dot red"></span>Perkuburan Islam</div><div class="legend-row"><span class="dot orange"></span>Perkuburan Bukan Islam</div><div class="legend-row"><span class="line-box"></span>Lokasi Tapak Perkuburan</div></div>
         </div>
@@ -513,6 +512,22 @@ function fillSelect(id,key){ uniq(key).forEach(v=>$(id).insertAdjacentHTML('befo
 fillSelect('fDistrict','Daerah'); fillSelect('fPbt','PBT'); fillSelect('fReligion','Agama'); fillSelect('fCategory','Kategori');
 
 function markerColor(r){return (r.Agama||'').toLowerCase()==='islam'?'#D83A43':'#E9A23A'}
+function updateSelectedCemeteryInfo(r){
+ const el=document.getElementById('selected-cemetery-info');
+ if(!el)return;
+ if(!r){el.textContent='Klik mana-mana penanda atau kawasan tapak pada peta untuk melihat maklumat lokasi.';return;}
+ const lat=Number(r.Latitude),lng=Number(r.Longitude);
+ const coord=Number.isFinite(lat)&&Number.isFinite(lng)?lat.toFixed(6)+', '+lng.toFixed(6):'-';
+ el.innerHTML='<strong style="display:block;color:#25324b;font-size:12px;margin-bottom:5px">'+esc(r.Nama||'-')+'</strong>'
+  +'<div><b>Daerah:</b> '+esc(r.Daerah||'-')+'</div>'
+  +'<div><b>PBT:</b> '+esc(r.PBT||'-')+'</div>'
+  +'<div><b>Agama:</b> '+esc(r.Agama||'-')+'</div>'
+  +'<div><b>Kategori:</b> '+esc(r.Kategori||'-')+'</div>'
+  +'<div><b>Lokasi:</b> '+esc(r.Lokasi||'-')+'</div>'
+  +'<div><b>Keluasan:</b> '+fmt(r.Luas_Hek)+' ha</div>'
+  +'<div><b>Koordinat:</b> '+coord+'</div>';
+}
+
 function cemeteryPopup(r){return `<div style="min-width:220px"><b>${esc(r.Nama)}</b><br><span>${esc(r.Kategori)}</span><hr style="border:0;border-top:1px solid #eee"><b>Daerah:</b> ${esc(r.Daerah)}<br><b>PBT:</b> ${esc(r.PBT)}<br><b>Agama:</b> ${esc(r.Agama)}<br><b>Lokasi:</b> ${esc(r.Lokasi||'-')}<br><b>Keluasan:</b> ${fmt(r.Luas_Hek)} ha<br><b>Latitude:</b> ${Number(r.Latitude).toFixed(6)}<br><b>Longitude:</b> ${Number(r.Longitude).toFixed(6)}</div>`;}
 function cemeteryPolygonStyle(feature){
  const islam=String(feature.properties.Agama||'').toLowerCase()==='islam';
@@ -530,6 +545,7 @@ function syncCemeteryBoundaryVisibility(){
  if(el)el.textContent=showCemeteryBoundaries?(map.getZoom()>=13?'Sempadan tapak dipaparkan':'Zoom masuk untuk lihat sempadan'):'Sempadan tapak disembunyikan';
 }
 function focusCemeteryPolygon(record){
+ updateSelectedCemeteryInfo(record);
  const polygon=cemeteryPolygonByName.get(cemeteryRecordKey(record));
  if(!polygon)return;
  showCemeteryBoundaries=true;
@@ -544,6 +560,7 @@ function focusCemeteryPolygon(record){
  syncCemeteryBoundaryVisibility();
 }
 function renderMap(data){
+ updateSelectedCemeteryInfo(null);
  if(markerLayer)map.removeLayer(markerLayer);
  markerLayer=L.layerGroup().addTo(map);
  markerLookup=[];
@@ -958,27 +975,6 @@ function renderModule(view){destroyModuleCharts();setHomeVisible(false);const mv
 function openView(view,el){activateNav(el); if(view==='home'){destroyModuleCharts();setHomeVisible(true);showAllRows=false;renderTable(filtered);window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>map.invalidateSize(),120);return;} if(view==='map'){destroyModuleCharts();setHomeVisible(true);showAllRows=false;renderTable(filtered);$('map-section').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>map.invalidateSize(),180);return;} if(view==='list'){destroyModuleCharts();setHomeVisible(true);showAllRows=true;renderTable(filtered);$('table-section').scrollIntoView({behavior:'smooth',block:'start'});return;} renderModule(view);}
 document.querySelectorAll('.nav-item[data-view]').forEach(a=>a.addEventListener('click',()=>openView(a.dataset.view,a)));
 applyFilters();
-// Semakan langsung: nilai medan titik mesti sama dengan rekod poligon yang dipilih.
-const pjs4=DATA.find(r=>String(r.Nama).trim().toLowerCase()==='tanah perkuburan islam taman medan pjs4');
-const checkPjs4Btn=document.getElementById('check-pjs4');
-if(checkPjs4Btn) checkPjs4Btn.addEventListener('click',()=>{
- if(!pjs4)return;
- // Tunjuk semua rekod dahulu supaya poligon tersedia walaupun penapis dipasang.
- ['fDistrict','fPbt','fReligion','fCategory'].forEach(id=>{if($(id))$(id).value='';});
- $('mapSearch').value='';applyFilters();
- const coord=[Number(pjs4.Latitude),Number(pjs4.Longitude)];
- map.flyTo(coord,17,{duration:0.6});
- map.once('moveend',()=>{
-  focusCemeteryPolygon(pjs4);
-  const hit=markerLookup.find(v=>v.record===pjs4);
-  if(hit)hit.marker.openPopup();
- });
-});
-if(pjs4){
- console.info('[SUO DATA N4] Taman Medan PJS4',pjs4.Latitude,pjs4.Longitude);
- if(Math.abs(Number(pjs4.Latitude)-3.072785)>0.0000001 || Math.abs(Number(pjs4.Longitude)-101.626981)>0.0000001)
-   console.error('PJS4 koordinat tidak sepadan dengan dataset terkini!');
-}
 setTimeout(()=>map.invalidateSize(),250);
 </script>
 </body>
