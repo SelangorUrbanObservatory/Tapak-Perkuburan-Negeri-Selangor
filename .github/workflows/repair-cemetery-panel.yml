@@ -27,8 +27,10 @@ jobs:
            <div style="font-weight:700;color:#a72238;margin-bottom:5px">MAKLUMAT TAPAK PERKUBURAN</div>
            <div id="selected-cemetery-info" style="line-height:1.5;color:#475467">Klik mana-mana penanda atau kawasan tapak pada peta untuk melihat maklumat lokasi.</div>
           </div>'''
-          assert s.count(before)==1, "Original panel not found"
-          s=s.replace(before,after)
+          panel_start=s.index('          <div id="suo-data-version"')
+          panel_end=s.index('          <div class="map-search">',panel_start)
+          assert panel_end-panel_start<2000, "Unexpected panel markup"
+          s=s[:panel_start]+after+'\n'+s[panel_end:]
           target="function markerColor(r){return (r.Agama||'').toLowerCase()==='islam'?'#D83A43':'#E9A23A'}"
           inject="""function updateSelectedCemeteryInfo(r){
            const el=document.getElementById('selected-cemetery-info');
