@@ -1,0 +1,7 @@
+Sumber terbaru: TAPAK_PERKUBURAN_N.zip
+Jumlah rekod: 214
+Semua 214 rekod telah dibandingkan dengan data.js: bilangan, nama, koordinat, keluasan, daerah dan PBT adalah sama.
+Sistem koordinat geometri: EPSG:3380.
+Dashboard: index.html + data.js.
+Shapefile telah dieksport semula supaya .shx lengkap.
+Versi ini belum diterbitkan ke GitHub Pages.
